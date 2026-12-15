@@ -109,11 +109,15 @@ export class DrawRenderCMD extends Command {
      * @zh 运行命令。
      */
     run(): void {
-        if (this.render) {
-            this.render._baseRenderNode.ismoved.setValue(Stat.loopCount, LayaGL.renderEngine._framePassCount);
-            this.render.renderUpdate(this._context);
-            this._prematerial = this.render.sharedMaterials[this.subMeshIndex];
+        const render = this._render;
+        if (!render || render.destroyed) {
+            // 录制后渲染对象被销毁（例如角色 destroy）：跳过绘制，同时清掉材质数据让底层 apply 直接忽略
+            this.material = null;
+            return;
         }
+        render._baseRenderNode.ismoved.setValue(Stat.loopCount, LayaGL.renderEngine._framePassCount);
+        render.renderUpdate(this._context);
+        this._prematerial = render.sharedMaterials[this.subMeshIndex];
     }
 
     /**
@@ -123,10 +127,14 @@ export class DrawRenderCMD extends Command {
      * @zh 回收渲染命令以供重用。
      */
     recover(): void {
+        const render = this._render;
+        // 命令会跨帧存活（后处理缓冲要到下一帧 clear 才回收），其间渲染对象可能已被销毁， 此时 sharedMaterials 为 null，不能再读写
+        if (render && !render.destroyed) {
+            render.sharedMaterials[this.subMeshIndex] = this._prematerial;
+        }
         DrawRenderCMD._pool.recover(this);
         super.recover();
         this.material = null;
-        this.render.sharedMaterials[this.subMeshIndex] = this._prematerial;
         this._render = null;
         this.subMeshIndex = 0;
     }
