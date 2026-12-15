@@ -135,7 +135,10 @@ export class WebGLInstanceRenderElement3D extends WebGLRenderElement3D {
 
             let shaderIns = <WebGLShaderInstance>pass.withCompile(comDef, false, context._mrtColorAttachmentCount);
             this._curDrawCacheInfo.shaderInss[renderCount] = shaderIns;
-            renderCount++
+            renderCount++;
+            if (this.materialShaderData) {
+                shaderIns.updateRenderState(this.materialShaderData.renderState);
+            }
         }
         this._curDrawCacheInfo.shaderInss.length = renderCount;
     }
